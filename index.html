@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tính điểm HCM-UTE</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Công cụ tính điểm xét tuyển và tra cứu 81 ngành đào tạo HCM-UTE (tham khảo)">
+    <meta name="theme-color" content="#0b1f3a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HCM-UTE">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ute-blue: #004c97;
+            --ute-blue-dark: #003870;
+            --ute-blue-tint: #f0f5fb;
+            --ute-navy: #0b1f3a;
+            --ute-navy-deep: #071529;
+            --ute-red: #d71920;
+            --ute-red-dark: #b51319;
+
+            --bg: #f4f6f9;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --ink: #111827;
+            --ink-2: #374151;
+            --muted: #64748b;
+            --line: #dfe4ec;
+            --line-strong: #c7d0dc;
+
+            --pass: #047857;
+            --pass-bg: #f0fdf4;
+            --pass-line: #bbf7d0;
+            --fail: #b91c1c;
+            --fail-bg: #fef2f2;
+            --fail-line: #fecaca;
+            --skip: #475569;
+            --skip-bg: #f1f5f9;
+
+            --radius: 6px;
+            --radius-sm: 4px;
+            --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: var(--ink);
+            background: var(--bg);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, select { font: inherit; }
+        button { touch-action: manipulation; }
+
+        .skip-link {
+            position: absolute;
+            top: -100px;
+            left: 16px;
+            z-index: 1000;
+            padding: 8px 14px;
+            background: var(--ute-navy);
+            color: #fff;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .skip-link:focus { top: 10px; outline: 2px solid var(--ute-red); outline-offset: 2px; }
+
+        /* ===== TOP BAR & HEADER CHUẨN CỔNG ĐẠI HỌC ===== */
+        .topbar {
+            background: var(--ute-navy);
+            color: rgba(255, 255, 255, 0.84);
+            font-size: 12.5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .topbar-inner {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 7px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .topbar-motto {
+            color: rgba(255, 255, 255, 0.72);
+            letter-spacing: 0.02em;
+        }
+
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+            position: relative;
+            z-index: 20;
+        }
+        .header-content {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .logo-wrapper {
+            width: 54px;
+            height: 54px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+        }
+        .logo-wrapper img {
+            width: 54px;
+            height: 54px;
+            object-fit: contain;
+            display: block;
+        }
+        .brand-text { min-width: 0; }
+        .header h1 {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--ute-blue);
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+            text-transform: uppercase;
+        }
+        .header .en-name {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-top: 2px;
+            font-weight: 500;
+        }
+        .header-accent-line {
+            display: flex;
+            height: 3px;
+        }
+        .header-accent-line .bar-blue { width: 72%; background: var(--ute-blue); }
+        .header-accent-line .bar-red { flex: 1; background: var(--ute-red); }
+
+        /* ===== MAIN CONTAINER ===== */
+        main { flex: 1; }
+        .container {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 26px 20px 44px;
+        }
+
+        /* Page Title Bar */
+        .page-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px 24px;
+            padding-bottom: 18px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--line);
+        }
+        .page-head h2 {
+            font-size: clamp(20px, 2.4vw, 24px);
+            font-weight: 700;
+            color: var(--ink);
+            letter-spacing: -0.015em;
+            line-height: 1.25;
+        }
+        .page-head p {
+            margin-top: 4px;
+            font-size: 13.5px;
+            color: var(--muted);
+            max-width: 68ch;
+        }
+        .entered-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--surface);
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-2);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .entered-status .status-bar {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            background: var(--line-strong);
+            transition: background-color 0.2s var(--ease);
+        }
+        .entered-status.is-ready {
+            border-color: var(--pass-line);
+            background: var(--pass-bg);
+            color: var(--pass);
+        }
+        .entered-status.is-ready .status-bar {
+            background: var(--pass);
+        }
+
+        /* ===== FORM BỐ CỤC 2 CỘT KHOA HỌC ===== */
+        .calc-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+        }
+        .panel-section {
+            padding: 22px 24px;
+        }
+        .panel-section + .panel-section {
+            border-top: 1px solid var(--line);
+        }
+
+        .section-head {
+            margin-bottom: 16px;
+        }
+        .section-head h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-head h3 .sec-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ute-blue);
+            background: var(--ute-blue-tint);
+            border: 1px solid #cdddf0;
+            padding: 1px 7px;
+            border-radius: var(--radius-sm);
+            font-variant-numeric: tabular-nums;
+        }
+        .section-head p {
+            margin-top: 3px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        /* Grids */
+        .grid-subjects {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px 16px;
+            align-items: start;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 16px;
+            align-items: start;
+        }
+        .stack-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-2);
+            margin-bottom: 5px;
+        }
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .form-control {
+            width: 100%;
+            height: 40px;
+            padding: 0 11px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            font-size: 14.5px;
+            color: var(--ink);
+            background: var(--surface);
+            font-variant-numeric: tabular-nums;
+            transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+        }
+        select.form-control {
+            padding-right: 28px;
+            cursor: pointer;
+        }
+        .input-wrap .form-control { padding-right: 46px; }
+        .input-unit {
+            position: absolute;
+            right: 10px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            pointer-events: none;
+            user-select: none;
+        }
+        .form-control::placeholder { color: #9ca3af; font-weight: 400; }
+        .form-control:hover { border-color: #94a3b8; }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--ute-blue);
+            box-shadow: 0 0 0 2px rgba(0, 76, 151, 0.14);
+        }
+        .form-control.has-value {
+            border-color: #6b9bc9;
+            background: #fafcff;
+        }
+        .form-control.is-invalid {
+            border-color: var(--fail);
+            box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12);
+        }
+        .field-hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 5px;
+            line-height: 1.45;
+        }
+        .score-warning {
+            color: var(--fail);
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* Cột phải: Cấu hình ưu tiên & hành động (sticky) */
+        .side-panel {
+            position: sticky;
+            top: 18px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+        }
+        .side-head {
+            padding: 16px 20px;
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--line);
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .side-head h3 {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .side-head h3 .sec-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ute-blue);
+            background: var(--ute-blue-tint);
+            border: 1px solid #cdddf0;
+            padding: 1px 7px;
+            border-radius: var(--radius-sm);
+        }
+        .side-head p {
+            margin-top: 3px;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+        .side-body {
+            padding: 18px 20px 20px;
+        }
+
+        /* Checkbox phẳng gọn gàng */
+        .bonus-list {
+            margin-top: 14px;
+            border-top: 1px solid var(--line);
+            padding-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--ink-2);
+            cursor: pointer;
+            user-select: none;
+            line-height: 1.4;
+        }
+        .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin-top: 2px;
+            accent-color: var(--ute-blue);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .checkbox-item small {
+            color: var(--ute-blue);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* Alert & Action buttons */
+        .form-alert {
+            display: none;
+            margin-top: 14px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--fail-bg);
+            border: 1px solid var(--fail-line);
+            color: var(--fail);
+            font-size: 13px;
+            font-weight: 600;
+            align-items: flex-start;
+            gap: 8px;
+            line-height: 1.45;
+        }
+        .form-alert svg { flex-shrink: 0; margin-top: 1px; }
+        .form-alert.is-visible { display: flex; }
+
+        .action-stack {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .btn-calc {
+            width: 100%;
+            height: 44px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: var(--ute-red);
+            color: #fff;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.14s ease;
+        }
+        .btn-calc:hover { background: var(--ute-red-dark); }
+        .btn-calc:active { transform: translateY(1px); }
+
+        .btn-reset {
+            width: 100%;
+            height: 38px;
+            padding: 0 14px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            color: var(--ink-2);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+        }
+        .btn-reset:hover {
+            border-color: var(--ink-2);
+            color: var(--ink);
+            background: var(--surface-alt);
+        }
+        .action-hint {
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        button:focus-visible,
+        .filter-btn:focus-visible,
+        .faculty-tile:focus-visible,
+        .tab-btn:focus-visible,
+        .footer a:focus-visible {
+            outline: 2px solid var(--ute-blue);
+            outline-offset: 2px;
+        }
+
+        /* ===== VÙNG KẾT QUẢ DẠNG BÁO CÁO + TAB ===== */
+        .results-wrapper {
+            display: none;
+            margin-top: 24px;
+        }
+        .results-wrapper.is-visible {
+            display: block;
+            animation: fadeIn 0.22s var(--ease);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Báo cáo tổng quan phẳng chia đường kẻ 1px */
+        .report-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .report-header {
+            padding: 14px 20px;
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+        }
+        .report-header h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+        .report-meta {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ute-blue);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            border-bottom: 1px solid var(--line);
+        }
+        .summary-box {
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .summary-box + .summary-box {
+            border-left: 1px solid var(--line);
+        }
+        .summary-rank {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .summary-box h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+        .summary-box .big-score {
+            font-size: 34px;
+            font-weight: 700;
+            line-height: 1.1;
+            color: var(--ute-blue);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+        .summary-box.is-muted .big-score {
+            color: #94a3b8;
+        }
+        .summary-box .sub-detail {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            background: var(--surface);
+        }
+        .kpi-item {
+            padding: 14px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .kpi-item + .kpi-item {
+            border-left: 1px solid var(--line);
+        }
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.25;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink);
+        }
+        .kpi-item.kpi-pass .kpi-value { color: var(--pass); }
+        .kpi-item.kpi-fail .kpi-value { color: var(--fail); }
+
+        /* ===== KHUNG TAB CHI TIẾT ===== */
+        .detail-workspace {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        .tab-bar {
+            display: flex;
+            align-items: stretch;
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--line);
+            padding: 0 20px;
+            gap: 4px;
+            overflow-x: auto;
+        }
+        .tab-btn {
+            position: relative;
+            border: 0;
+            background: transparent;
+            padding: 14px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            transition: color 0.14s ease;
+        }
+        .tab-btn:hover { color: var(--ink); }
+        .tab-btn.is-active {
+            color: var(--ute-blue);
+            font-weight: 700;
+        }
+        .tab-btn.is-active::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2.5px;
+            background: var(--ute-blue);
+        }
+        .tab-count {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: var(--radius-sm);
+            background: #e5eaf1;
+            color: var(--ink-2);
+            font-variant-numeric: tabular-nums;
+        }
+        .tab-btn.is-active .tab-count {
+            background: var(--ute-blue-tint);
+            color: var(--ute-blue);
+        }
+
+        .tab-panel {
+            display: none;
+            padding: 20px 24px 24px;
+        }
+        .tab-panel.is-active { display: block; }
+
+        .panel-note {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        /* Bộ lọc Khoa */
+        .faculty-nav-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .scroll-arrow {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--line-strong);
+            background: var(--surface);
+            color: var(--ink-2);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+        }
+        .scroll-arrow:hover {
+            border-color: var(--ute-blue);
+            color: var(--ute-blue);
+            background: var(--ute-blue-tint);
+        }
+        .faculty-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 2px 0 6px;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+            flex: 1;
+        }
+        .faculty-tile {
+            flex: 0 0 auto;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0 12px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            color: var(--ink-2);
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+        }
+        .faculty-tile:hover {
+            border-color: var(--ute-blue);
+            color: var(--ute-blue);
+        }
+        .faculty-tile.active {
+            background: var(--ute-blue);
+            border-color: var(--ute-blue);
+            color: #fff;
+        }
+        .faculty-count {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .faculty-tile.active .faculty-count {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* Danh sách gợi ý nguyện vọng */
+        .suggestion-scroll-container {
+            max-height: 540px;
+            overflow-y: auto;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+        }
+        .suggestion-list { list-style: none; }
+        .suggestion-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--line);
+            transition: background-color 0.1s ease;
+        }
+        .suggestion-list li:last-child { border-bottom: 0; }
+        .suggestion-list li:hover { background: var(--surface-alt); }
+        .nv-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+        }
+        .nv-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 50px;
+            height: 24px;
+            padding: 0 7px;
+            border-radius: var(--radius-sm);
+            background: var(--ute-navy);
+            color: #fff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .nv-info { min-width: 0; }
+        .nv-name {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.35;
+        }
+        .nv-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px 12px;
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .nv-meta code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-weight: 600;
+            color: var(--ink-2);
+        }
+        .nv-scores {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .nv-score-pair { text-align: right; line-height: 1.35; }
+        .nv-score-chuan { font-size: 13.5px; font-weight: 700; color: var(--ute-red); }
+        .nv-score-yours { font-size: 12.5px; font-weight: 600; color: var(--ute-blue); }
+        .nv-diff-pill {
+            min-width: 62px;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            background: var(--pass-bg);
+            border: 1px solid var(--pass-line);
+            color: var(--pass);
+            font-size: 12.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .empty-note {
+            padding: 28px 20px;
+            background: var(--surface-alt);
+            color: var(--fail);
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Thanh tìm kiếm & lọc bảng 81 ngành */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .search-box {
+            padding-left: 34px !important;
+            padding-right: 34px !important;
+        }
+        .search-clear {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--muted);
+            display: none;
+            place-items: center;
+            cursor: pointer;
+        }
+        .search-clear.is-visible { display: grid; }
+        .search-clear:hover { background: var(--bg); color: var(--ink); }
+
+        .filter-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-btn {
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            color: var(--ink-2);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+        }
+        .filter-btn:hover { border-color: var(--ute-blue); color: var(--ute-blue); }
+        .filter-btn.active {
+            background: var(--ute-blue);
+            border-color: var(--ute-blue);
+            color: #fff;
+        }
+
+        /* Bảng đối chiếu 81 ngành chuẩn hồ sơ */
+        .table-responsive {
+            overflow: auto;
+            max-height: 580px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--surface-alt);
+            color: var(--ink-2);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--line-strong);
+        }
+        th, td {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:hover { background: #f8fafd; }
+
+        .col-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-2);
+            white-space: nowrap;
+        }
+        .major-name { font-weight: 600; color: var(--ink); }
+        .major-sub-faculty {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .combo-cell {
+            font-size: 12.5px;
+            color: var(--ink-2);
+            white-space: nowrap;
+        }
+        .combo-weight {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: var(--surface-alt);
+            border: 1px solid var(--line);
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ute-blue);
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .status-tag::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .status-pass {
+            background: var(--pass-bg);
+            color: var(--pass);
+            border: 1px solid var(--pass-line);
+        }
+        .status-pass::before { background: var(--pass); }
+        .status-fail {
+            background: var(--fail-bg);
+            color: var(--fail);
+            border: 1px solid var(--fail-line);
+        }
+        .status-fail::before { background: var(--fail); }
+        .status-skip {
+            background: var(--skip-bg);
+            color: var(--skip);
+            border: 1px solid var(--line);
+        }
+        .status-skip::before { background: #94a3b8; }
+
+        td.text-right { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .score-chuan { color: var(--ute-red); font-weight: 700; }
+        .score-mine { color: var(--ute-blue); font-weight: 700; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .empty-cell { padding: 32px 14px; color: var(--muted); }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            margin-top: auto;
+            background: var(--ute-navy);
+            color: #fff;
+            border-top: 3px solid var(--ute-blue);
+        }
+        .footer-main {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 28px;
+        }
+        .footer-brand { display: flex; align-items: center; gap: 16px; }
+        .footer-logo { width: 62px; height: 62px; flex-shrink: 0; object-fit: contain; }
+        .footer-school-name { font-size: 16px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; }
+        .footer-brand-info { font-size: 13px; color: #cbd5e1; }
+        .footer-brand-info p { margin: 0; }
+
+        .footer-socials { display: flex; gap: 8px; margin-top: 12px; }
+        .footer-socials a {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            text-decoration: none;
+            transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+        .footer-socials a:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .footer-contact {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding-left: 28px;
+            border-left: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .footer-contact h3 {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #93c5fd;
+            margin-bottom: 10px;
+        }
+        .footer-contact-list { list-style: none; font-size: 13px; line-height: 1.6; color: #e2e8f0; }
+        .footer-contact-list li { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 7px; }
+        .footer-contact-list svg { width: 15px; height: 15px; margin-top: 3px; flex-shrink: 0; color: #93c5fd; }
+        .footer-contact-list a { color: #fff; text-decoration: none; }
+        .footer-contact-list a:hover { text-decoration: underline; }
+
+        .footer-map-wrap {
+            width: 240px;
+            height: 140px;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+        .footer-map-wrap iframe { display: block; width: 100%; height: 100%; border: 0; }
+        .footer-bottom {
+            padding: 13px 20px;
+            background: var(--ute-navy-deep);
+            color: #94a3b8;
+            font-size: 12.5px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .footer-bottom a { color: #e2e8f0; text-decoration: underline; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 980px) {
+            .calc-layout {
+                grid-template-columns: 1fr;
+            }
+            .side-panel {
+                position: static;
+            }
+            .kpi-strip {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .kpi-item:nth-child(3) {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+            }
+            .kpi-item:nth-child(4) {
+                border-top: 1px solid var(--line);
+            }
+            .footer-contact {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                padding-left: 0;
+                border-left: 0;
+                padding-top: 20px;
+                border-top: 1px solid rgba(255, 255, 255, 0.14);
+            }
+            .footer-map-wrap { width: 100%; height: 180px; }
+        }
+
+        @media (max-width: 720px) {
+            .topbar-motto { display: none; }
+            .grid-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid-2, .summary-grid { grid-template-columns: 1fr; }
+            .summary-box + .summary-box {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header-content { padding: 12px 16px; gap: 12px; }
+            .logo-wrapper, .logo-wrapper img { width: 44px; height: 44px; }
+            .header h1 { font-size: 14.5px; }
+            .header .en-name { font-size: 11.5px; }
+            .container { padding: 18px 14px 32px; }
+            .panel-section { padding: 18px 16px; }
+            .side-head, .side-body { padding-left: 16px; padding-right: 16px; }
+            .tab-bar { padding: 0 12px; }
+            .tab-panel { padding: 16px; }
+            .form-control { font-size: 16px; }
+            .summary-box .big-score { font-size: 30px; }
+            .suggestion-list li { flex-direction: column; align-items: stretch; gap: 10px; }
+            .nv-scores { justify-content: space-between; padding-top: 8px; border-top: 1px dashed var(--line); }
+            .nv-score-pair { text-align: left; }
+            .scroll-arrow { display: none; }
+            .footer-logo { width: 52px; height: 52px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+        .pwa-bar{position:fixed;right:1rem;bottom:1rem;z-index:999;display:none;align-items:center;gap:.5rem;background:#0b1f3a;color:#fff;padding:.55rem .7rem .55rem .9rem;border-radius:999px;box-shadow:0 10px 26px rgba(11,31,58,.32);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:600}
+        .pwa-bar.is-show{display:inline-flex}
+        .pwa-install{border:0;background:#d71920;color:#fff;font:inherit;font-weight:700;padding:.35rem .85rem;border-radius:999px;cursor:pointer}
+        .pwa-install:hover{background:#b51319}
+        .pwa-close{border:0;background:transparent;color:rgba(255,255,255,.72);font-size:18px;line-height:1;padding:.2rem .35rem;cursor:pointer}
+        .pwa-close:hover{color:#fff}
+    </style>
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+
+    <div class="topbar">
+        <div class="topbar-inner">
+            <span>Cổng thông tin Tuyển sinh Đại học Chính quy</span>
+            <span class="topbar-motto">Nhân bản · Sáng tạo · Hội nhập</span>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-wrapper">
+                <img src="./logo-hcmute.png" width="54" height="54" alt="Logo Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh" onerror="this.style.display='none'">
+            </div>
+            <div class="brand-text">
+                <h1>Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh</h1>
+                <p class="en-name">Ho Chi Minh City University of Technology and Engineering (HCM-UTE)</p>
+            </div>
+        </div>
+        <div class="header-accent-line" aria-hidden="true">
+            <div class="bar-blue"></div>
+            <div class="bar-red"></div>
+        </div>
+    </header>
+
+    <main id="main-content">
+        <div class="container">
+            <div class="page-head">
+                <div>
+                    <h2>Công cụ tính điểm xét tuyển &amp; tra cứu 81 ngành đào tạo</h2>
+                    <p>Nhập điểm thi THPT, học bạ hoặc đánh giá năng lực để hệ thống tự động chọn tổ hợp tối ưu và đối chiếu trực tiếp với điểm chuẩn các ngành.</p>
+                </div>
+                <div id="entered-counter" class="entered-status" aria-live="polite">
+                    <span class="status-bar" aria-hidden="true"></span>
+                    <span id="entered-counter-text">Đã nhập 0/9 môn THPT</span>
+                </div>
+            </div>
+
+            <form id="calc-form" class="calc-layout" novalidate>
+                <!-- CỘT TRÁI: NHẬP ĐIỂM MÔN THI & PHƯƠNG THỨC KẾT HỢP -->
+                <div class="panel">
+                    <div class="panel-section">
+                        <div class="section-head">
+                            <h3><span class="sec-num">01</span> Điểm thi tốt nghiệp THPT</h3>
+                            <p>Chỉ nhập các môn bạn dự thi (thang điểm 10; chấp nhận dấu chấm hoặc dấu phẩy, ví dụ 8.25).</p>
+                        </div>
+
+                        <div class="grid-subjects">
+                            <div class="form-group">
+                                <label for="toan">Toán học</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="toan" class="form-control subject-input" placeholder="VD: 8.5" data-min="0" data-max="10" data-label="Toán học">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="ly">Vật lý</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="ly" class="form-control subject-input" placeholder="VD: 8.0" data-min="0" data-max="10" data-label="Vật lý">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="hoa">Hóa học</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="hoa" class="form-control subject-input" placeholder="VD: 7.75" data-min="0" data-max="10" data-label="Hóa học">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="anh">Tiếng Anh</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="anh" class="form-control subject-input" placeholder="VD: 8.2" data-min="0" data-max="10" data-label="Tiếng Anh">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="van">Ngữ văn</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="van" class="form-control subject-input" placeholder="VD: 7.5" data-min="0" data-max="10" data-label="Ngữ văn">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="su">Lịch sử</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="su" class="form-control subject-input" placeholder="0 – 10" data-min="0" data-max="10" data-label="Lịch sử">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="dia">Địa lý</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="dia" class="form-control subject-input" placeholder="0 – 10" data-min="0" data-max="10" data-label="Địa lý">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="gdktpl">GDKT&amp;PL</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="gdktpl" class="form-control subject-input" placeholder="0 – 10" data-min="0" data-max="10" data-label="GDKT&PL">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="ve">Môn Vẽ năng khiếu</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="ve" class="form-control subject-input" placeholder="0 – 10" data-min="0" data-max="10" data-label="Môn Vẽ">
+                                    <span class="input-unit" aria-hidden="true">/ 10</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="section-head">
+                            <h3><span class="sec-num">02</span> Phương thức xét kết hợp (Không bắt buộc)</h3>
+                            <p>Nếu có điểm học bạ hoặc ĐGNL, hệ thống sẽ tự so sánh và lấy phương thức có điểm cao nhất.</p>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="hocba">Điểm Học bạ</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="decimal" id="hocba" class="form-control" placeholder="VD: 25.5" data-min="0" data-max="30" data-label="Điểm Học bạ">
+                                    <span class="input-unit" aria-hidden="true">/ 30</span>
+                                </div>
+                                <span class="field-hint">Nhập tổng 3 môn (thang 30). Nếu nhập trung bình thang 10 sẽ tự quy đổi × 3.</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="dgnl">Đánh giá năng lực (ĐHQG-HCM)</label>
+                                <div class="input-wrap">
+                                    <input type="text" inputmode="numeric" id="dgnl" class="form-control" placeholder="VD: 850" data-min="0" data-max="1200" data-label="Điểm ĐGNL">
+                                    <span class="input-unit" aria-hidden="true">/ 1200</span>
+                                </div>
+                                <span class="field-hint">Tự động quy đổi sang thang 30 (÷ 40) và tính theo tỷ trọng xét kết hợp.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI: ƯU TIÊN, ĐIỂM CỘNG & HÀNH ĐỘNG -->
+                <aside class="side-panel" aria-label="Cấu hình ưu tiên và tính điểm">
+                    <div class="side-head">
+                        <h3><span class="sec-num">03</span> Ưu tiên &amp; Điểm cộng</h3>
+                        <p>Áp dụng công thức giảm tuyến tính khi điểm đạt từ 22.5 trở lên theo quy chế Bộ GD&amp;ĐT.</p>
+                    </div>
+
+                    <div class="side-body">
+                        <div class="stack-fields">
+                            <div class="form-group">
+                                <label for="khuvuc">Khu vực ưu tiên</label>
+                                <select id="khuvuc" class="form-control">
+                                    <option value="0">Khu vực 3 / Không cộng (0 điểm)</option>
+                                    <option value="0.25">Khu vực 2 (+0.25 điểm)</option>
+                                    <option value="0.5">Khu vực 2-NT (+0.50 điểm)</option>
+                                    <option value="0.75">Khu vực 1 (+0.75 điểm)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="doituong">Đối tượng ưu tiên</label>
+                                <select id="doituong" class="form-control">
+                                    <option value="0">0 — Không thuộc đối tượng ưu tiên (0 điểm)</option>
+                                    <option value="2.0">1 — Dân tộc thiểu số thường trú tại KV1 (+2.0)</option>
+                                    <option value="2.0">2 — Thương binh, bệnh binh, chính sách như thương binh (+2.0)</option>
+                                    <option value="2.0">3 — Thân nhân liệt sĩ; Con thương/bệnh binh KNLĐ ≥ 81% (+2.0)</option>
+                                    <option value="2.0">4 — TNXP tập trung; Quân nhân, công an tại ngũ ≥ 18 tháng (+2.0)</option>
+                                    <option value="1.0">5 — Dân tộc thiểu số thường trú ngoài KV1 (+1.0)</option>
+                                    <option value="1.0">6 — Người khuyết tật nặng có giấy xác nhận (+1.0)</option>
+                                    <option value="1.0">7 — Con thương/bệnh binh KNLĐ &lt; 81%; Con người hoạt động KC (+1.0)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bonus-list">
+                            <label class="checkbox-item" for="hsg12">
+                                <input type="checkbox" id="hsg12" value="0.25">
+                                <span>Học sinh giỏi lớp 12 cả năm <small>(+0.25)</small></span>
+                            </label>
+                            <label class="checkbox-item" for="lienket">
+                                <input type="checkbox" id="lienket" value="0.25">
+                                <span>Thí sinh diện liên kết / trường chuyên <small>(+0.25)</small></span>
+                            </label>
+                        </div>
+
+                        <div id="form-alert" class="form-alert" role="alert" aria-live="assertive">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span id="form-alert-text">Vui lòng nhập ít nhất 3 môn thi THPT (lớn hơn 0) để hệ thống tính điểm tổ hợp.</span>
+                        </div>
+
+                        <div class="action-stack">
+                            <button type="submit" id="btnTinhDiem" class="btn-calc">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                                    <line x1="8" y1="6" x2="16" y2="6"></line>
+                                    <line x1="8" y1="10" x2="8.01" y2="10"></line>
+                                    <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                                    <line x1="16" y1="10" x2="16.01" y2="10"></line>
+                                    <line x1="8" y1="14" x2="8.01" y2="14"></line>
+                                    <line x1="12" y1="14" x2="12.01" y2="14"></line>
+                                    <line x1="16" y1="14" x2="16.01" y2="14"></line>
+                                    <line x1="8" y1="18" x2="12" y2="18"></line>
+                                    <line x1="16" y1="18" x2="16.01" y2="18"></line>
+                                </svg>
+                                <span>Tính điểm xét tuyển</span>
+                            </button>
+                            <button type="button" id="btnReset" class="btn-reset" onclick="xoaTatCaDiem()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                                    <path d="M3 3v5h5"></path>
+                                </svg>
+                                <span>Xóa điểm nhập lại</span>
+                            </button>
+                            <span class="action-hint">Nhấn <strong>Enter</strong> sau khi nhập để tính nhanh</span>
+                        </div>
+                    </div>
+                </aside>
+            </form>
+
+            <!-- VÙNG KẾT QUẢ -->
+            <div id="results-wrapper" class="results-wrapper" aria-live="polite">
+                <!-- Tổng quan kết quả -->
+                <section id="overview-section" class="report-card" aria-label="Tổng quan điểm xét tuyển">
+                    <div class="report-header">
+                        <h2>Tổng hợp kết quả xét tuyển</h2>
+                        <span id="bonus-summary-pill" class="report-meta">Xét thuần điểm thi THPT</span>
+                    </div>
+
+                    <div class="summary-grid" id="summary-grid"></div>
+
+                    <div class="kpi-strip">
+                        <div class="kpi-item">
+                            <span class="kpi-label">Ngành đang đối chiếu</span>
+                            <span class="kpi-value" id="kpi-total">0</span>
+                        </div>
+                        <div class="kpi-item kpi-pass">
+                            <span class="kpi-label">Đủ điểm đậu</span>
+                            <span class="kpi-value" id="kpi-pass">0</span>
+                        </div>
+                        <div class="kpi-item kpi-fail">
+                            <span class="kpi-label">Chưa đạt điểm chuẩn</span>
+                            <span class="kpi-value" id="kpi-fail">0</span>
+                        </div>
+                        <div class="kpi-item">
+                            <span class="kpi-label">Chưa đủ môn xét</span>
+                            <span class="kpi-value" id="kpi-skip">0</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Khung 2 Tab: Gợi ý đặt nguyện vọng & Bảng đối chiếu 81 ngành -->
+                <section id="detail-section" class="detail-workspace" aria-label="Chi tiết nguyện vọng và đối chiếu ngành">
+                    <div class="tab-bar" role="tablist" aria-label="Chế độ xem kết quả">
+                        <button type="button" id="tab-btn-nv" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="tab-panel-nv" onclick="chuyenTabKetQua('nv')">
+                            <span>Gợi ý đặt nguyện vọng</span>
+                            <span id="tab-count-nv" class="tab-count">0</span>
+                        </button>
+                        <button type="button" id="tab-btn-table" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-panel-table" onclick="chuyenTabKetQua('table')">
+                            <span>Bảng đối chiếu toàn bộ ngành</span>
+                            <span id="total-shown" class="tab-count">81</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: Gợi ý đặt nguyện vọng -->
+                    <div id="tab-panel-nv" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-nv">
+                        <p class="panel-note">Các ngành bạn đủ điểm đậu (tính theo phương thức cao nhất giữa THPT, Học bạ, ĐGNL), sắp xếp theo điểm chuẩn từ cao xuống thấp.</p>
+
+                        <div class="faculty-nav-wrap">
+                            <button type="button" class="scroll-arrow" aria-label="Cuộn danh sách khoa sang trái" onclick="cuonKhoa(-260)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                            </button>
+                            <div id="faculty-grid" class="faculty-grid" role="tablist" aria-label="Lọc nguyện vọng theo khoa"></div>
+                            <button type="button" class="scroll-arrow" aria-label="Cuộn danh sách khoa sang phải" onclick="cuonKhoa(260)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </button>
+                        </div>
+
+                        <div class="suggestion-scroll-container">
+                            <div id="suggestion-content"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: Bảng đối chiếu 81 ngành -->
+                    <div id="tab-panel-table" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-table">
+                        <div class="filter-bar">
+                            <div class="search-wrap">
+                                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="searchInput" class="form-control search-box" placeholder="Tìm mã ngành, tên ngành hoặc khoa..." aria-label="Tìm kiếm mã ngành hoặc tên ngành">
+                                <button type="button" id="searchClear" class="search-clear" aria-label="Xóa từ khóa tìm kiếm" onclick="xoaTimKiem()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="filter-buttons" role="group" aria-label="Lọc trạng thái kết quả">
+                                <button type="button" class="filter-btn active" data-filter="ALL" aria-pressed="true" onclick="setFilter('ALL', this)">Tất cả (<span id="count-all">81</span>)</button>
+                                <button type="button" class="filter-btn" data-filter="PASS" aria-pressed="false" onclick="setFilter('PASS', this)">Đủ điểm đậu (<span id="count-pass">0</span>)</button>
+                                <button type="button" class="filter-btn" data-filter="FAIL" aria-pressed="false" onclick="setFilter('FAIL', this)">Chưa đạt (<span id="count-fail">0</span>)</button>
+                                <button type="button" class="filter-btn" data-filter="SKIP" id="btn-filter-skip" aria-pressed="false" onclick="setFilter('SKIP', this)">Chưa đủ môn (<span id="count-skip">0</span>)</button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã XT</th>
+                                        <th>Tên ngành / Chương trình đào tạo</th>
+                                        <th>Tổ hợp tối ưu</th>
+                                        <th class="text-right">Điểm của bạn</th>
+                                        <th class="text-right">Điểm chuẩn</th>
+                                        <th class="text-center">Kết quả</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="majors-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-main">
+            <div class="footer-brand">
+                <img class="footer-logo" src="./logo-hcmute.png" width="62" height="62" alt="Logo HCM-UTE" onerror="this.style.display='none'">
+                <div class="footer-brand-info">
+                    <p class="footer-school-name">Trường Đại học Công nghệ Kỹ thuật</p>
+                    <p>Thành phố Hồ Chí Minh</p>
+                    <p>Phòng QT Thương hiệu và Truyền thông</p>
+                    <div class="footer-socials">
+                        <a href="https://hcmute.edu.vn" target="_blank" rel="noopener noreferrer" aria-label="Website chính thức HCM-UTE" title="Website HCM-UTE">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                        </a>
+                        <a href="https://www.facebook.com/hcmute.edu.vn" target="_blank" rel="noopener noreferrer" aria-label="Fanpage Facebook HCM-UTE" title="Fanpage HCM-UTE">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
+                        </a>
+                        <a href="https://www.youtube.com/@UTETVChannel" target="_blank" rel="noopener noreferrer" aria-label="Kênh YouTube UTE-TV HCM-UTE" title="YouTube UTE-TV HCM-UTE">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a2.996 2.996 0 0 0-2.11-2.12C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.388.521a2.996 2.996 0 0 0-2.11 2.12C0 8.07 0 12 0 12s0 3.93.502 5.814a2.996 2.996 0 0 0 2.11 2.12c1.883.521 9.388.521 9.388.521s7.505 0 9.388-.521a2.996 2.996 0 0 0 2.11-2.12C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path></svg>
+                        </a>
+                        <a href="https://www.instagram.com/hcmute.edu.vn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram HCM-UTE" title="Instagram HCM-UTE">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-contact">
+                <div class="footer-contact-info">
+                    <h3>Liên hệ tuyển sinh</h3>
+                    <ul class="footer-contact-list">
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                            <span>Văn phòng Tư vấn tuyển sinh,<br>01 Võ Văn Ngân, P. Thủ Đức, TP. Hồ Chí Minh</span>
+                        </li>
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                            <a href="tel:+842837225724">(+84) 28 3722 5724</a>
+                        </li>
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                            <a href="mailto:tuyensinh@hcmute.edu.vn">tuyensinh@hcmute.edu.vn</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="footer-map-wrap">
+                    <iframe
+                        src="https://maps.google.com/maps?q=01%20V%C3%B5%20V%C4%83n%20Ng%C3%A2n%2C%20Th%E1%BB%A7%20%C4%90%E1%BB%A9c%2C%20Th%C3%A0nh%20ph%E1%BB%91%20H%E1%BB%93%20Ch%C3%AD%20Minh&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        title="Bản đồ Trường Đại học Công nghệ Kỹ thuật HCM-UTE">
+                    </iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            Công cụ tính điểm tham khảo HCM-UTE (không phải cổng tuyển sinh chính thức) · <a href="https://hcmute.edu.vn" target="_blank" rel="noopener noreferrer">Website chính thức HCM-UTE</a>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const inputs = document.querySelectorAll('input[data-max]');
+            const subjectInputs = document.querySelectorAll('.subject-input');
+            const counterBox = document.getElementById('entered-counter');
+            const counterText = document.getElementById('entered-counter-text');
+
+            function updateEnteredCounter() {
+                let count = 0;
+                subjectInputs.forEach((inp) => {
+                    const v = parseFloat(String(inp.value).replace(',', '.'));
+                    if (!Number.isNaN(v) && v > 0) count++;
+                });
+                if (counterText) {
+                    counterText.textContent = count >= 3
+                        ? `Đã nhập ${count}/9 môn THPT · Sẵn sàng tính`
+                        : `Đã nhập ${count}/9 môn THPT`;
+                }
+                if (counterBox) {
+                    counterBox.classList.toggle('is-ready', count >= 3);
+                }
+            }
+
+            window.updateEnteredCounter = updateEnteredCounter;
+
+            inputs.forEach((input) => {
+                const min = parseFloat(input.dataset.min) || 0;
+                const max = parseFloat(input.dataset.max) || 10;
+                const label = input.dataset.label || 'Điểm';
+                let prevSafe = '';
+
+                function setWarn(msg) {
+                    const group = input.closest('.form-group');
+                    if (!group) return;
+                    let warn = group.querySelector('.score-warning');
+                    if (!warn) {
+                        warn = document.createElement('small');
+                        warn.className = 'score-warning';
+                        warn.setAttribute('role', 'alert');
+                        group.appendChild(warn);
+                    }
+                    warn.textContent = msg;
+                    input.classList.add('is-invalid');
+                    input.setAttribute('aria-invalid', 'true');
+                }
+
+                function clearWarn() {
+                    const group = input.closest('.form-group');
+                    if (!group) return;
+                    const warn = group.querySelector('.score-warning');
+                    if (warn) warn.remove();
+                    input.classList.remove('is-invalid');
+                    input.removeAttribute('aria-invalid');
+                }
+
+                function sanitize() {
+                    let s = input.value.replace(',', '.').replace(/[^0-9.]/g, '');
+                    const parts = s.split('.');
+                    if (parts.length > 2) {
+                        s = parts[0] + '.' + parts.slice(1).join('');
+                    }
+                    if (s === '') {
+                        input.value = '';
+                        prevSafe = '';
+                        input.classList.remove('has-value');
+                        clearWarn();
+                        updateEnteredCounter();
+                        return;
+                    }
+                    const num = parseFloat(s);
+                    if (!Number.isNaN(num) && num > max) {
+                        input.value = String(max);
+                        prevSafe = String(max);
+                        input.classList.add('has-value');
+                        setWarn(`${label} tối đa là ${max}`);
+                        updateEnteredCounter();
+                        return;
+                    }
+                    if (!Number.isNaN(num) && num < min) {
+                        input.value = String(min);
+                        prevSafe = String(min);
+                        input.classList.add('has-value');
+                        setWarn(`${label} tối thiểu là ${min}`);
+                        updateEnteredCounter();
+                        return;
+                    }
+                    if (input.value !== s) {
+                        input.value = s;
+                    }
+                    prevSafe = s;
+                    input.classList.add('has-value');
+                    clearWarn();
+                    updateEnteredCounter();
+                }
+
+                input.addEventListener('input', sanitize);
+                input.addEventListener('blur', () => {
+                    sanitize();
+                    if (input.value === '.' || input.value === '') {
+                        input.value = prevSafe === '.' ? '' : prevSafe;
+                        input.classList.toggle('has-value', input.value !== '');
+                    }
+                    updateEnteredCounter();
+                });
+            });
+
+            updateEnteredCounter();
+        })();
+    </script>
+
+    <script>
+        const KHOA_ALL = "Tất cả";
+        const KHOA_BINH_PHUOC = "Phân hiệu tại Bình Phước";
+        const KHOA_TIEN_TIEN = "Khoa Đào tạo Tiên tiến";
+        const KHOA_CO_KHI = "Khoa Cơ khí";
+        const KHOA_DIEN_DIEN_TU = "Khoa Điện - Điện tử";
+        const KHOA_XAY_DUNG = "Khoa Xây dựng";
+        const KHOA_GT_NL = "Khoa Giao thông và Năng lượng";
+        const KHOA_KINH_TE = "Khoa Kinh tế";
+        const KHOA_HOA_SH = "Khoa Hóa học và Khoa học Sự sống";
+        const KHOA_CNTT = "Khoa Công nghệ Thông tin";
+        const KHOA_MY_THUAT_TT = "Khoa Mĩ thuật Truyền thông";
+        const KHOA_KHOA_HOC_UD = "Khoa Khoa học Ứng dụng";
+        const KHOA_NGOAI_NGU = "Khoa Ngoại ngữ";
+        const KHOA_CHINH_TRI_LUAT = "Khoa Chính trị - Luật";
+        const VIEN_SPKT = "Viện Sư phạm Kỹ thuật";
+
+        const DANH_SACH_15_O = [
+            KHOA_ALL,
+            KHOA_TIEN_TIEN,
+            KHOA_CO_KHI,
+            KHOA_DIEN_DIEN_TU,
+            KHOA_XAY_DUNG,
+            KHOA_GT_NL,
+            KHOA_KINH_TE,
+            KHOA_HOA_SH,
+            KHOA_CNTT,
+            KHOA_MY_THUAT_TT,
+            KHOA_KHOA_HOC_UD,
+            KHOA_NGOAI_NGU,
+            KHOA_CHINH_TRI_LUAT,
+            VIEN_SPKT,
+            KHOA_BINH_PHUOC
+        ];
+
+        const rawDanhSachNganh = [
+            { stt: 1, ma: "7140231V", ten: "Sư phạm tiếng Anh", chuan: 26.42, heSo: 'ANH', khoa: KHOA_NGOAI_NGU },
+            { stt: 2, ma: "7140246V", ten: "Sư phạm công nghệ", chuan: 23.59, heSo: 'TOAN', khoa: VIEN_SPKT },
+            { stt: 3, ma: "7210403V", ten: "Thiết kế đồ họa", chuan: 23.25, heSo: 'VE', khoa: KHOA_MY_THUAT_TT },
+            { stt: 4, ma: "7210404V", ten: "Thiết kế thời trang", chuan: 21.20, heSo: 'VE', khoa: KHOA_MY_THUAT_TT },
+            { stt: 5, ma: "7220201V", ten: "Ngôn ngữ Anh", chuan: 21.05, heSo: 'ANH', khoa: KHOA_NGOAI_NGU },
+            { stt: 6, ma: "7310403BP", ten: "Tâm lý học giáo dục (đào tạo cho Bình Phước)", chuan: 19.10, heSo: 'VAN', khoa: KHOA_BINH_PHUOC },
+            { stt: 7, ma: "7310403V", ten: "Tâm lý học giáo dục", chuan: 19.40, heSo: 'VAN', khoa: VIEN_SPKT },
+            { stt: 8, ma: "7320106V", ten: "Truyền thông số và Công nghệ đa phương tiện", chuan: 23.75, heSo: 'VAN', khoa: KHOA_MY_THUAT_TT },
+            { stt: 9, ma: "7340101V", ten: "Quản trị kinh doanh", chuan: 19.90, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 10, ma: "7340120A", ten: "Kinh doanh Quốc tế (tiếng Anh)", chuan: 18.00, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 11, ma: "7340120V", ten: "Kinh doanh Quốc tế (tiếng Việt)", chuan: 22.00, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 12, ma: "7340122A", ten: "Thương mại điện tử (tiếng Anh)", chuan: 18.00, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 13, ma: "7340122V", ten: "Thương mại điện tử (tiếng Việt)", chuan: 23.50, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 14, ma: "7340205V", ten: "Công nghệ tài chính", chuan: 22.01, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 15, ma: "7340301A", ten: "Kế toán (tiếng Anh)", chuan: 20.50, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 16, ma: "7340301V", ten: "Kế toán (tiếng Việt)", chuan: 20.50, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 17, ma: "7380101V", ten: "Luật", chuan: 20.50, heSo: 'VAN', khoa: KHOA_CHINH_TRI_LUAT },
+            { stt: 18, ma: "7480108A", ten: "Công nghệ Kỹ thuật máy tính (tiếng Anh)", chuan: 24.30, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 19, ma: "7480108V", ten: "Công nghệ Kỹ thuật máy tính (tiếng Việt)", chuan: 24.97, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 20, ma: "7480118V", ten: "Hệ thống nhúng và IoT", chuan: 25.20, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 21, ma: "7480201A", ten: "Công nghệ thông tin (tiếng Anh)", chuan: 21.30, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 22, ma: "7480201N", ten: "Công nghệ thông tin (hệ Việt - Nhật)", chuan: 22.00, heSo: 'TOAN', khoa: KHOA_CNTT },
+            { stt: 23, ma: "7480201V", ten: "Công nghệ thông tin (tiếng Việt)", chuan: 24.01, heSo: 'TOAN', khoa: KHOA_CNTT },
+            { stt: 24, ma: "7480202V", ten: "An toàn thông tin", chuan: 24.20, heSo: 'TOAN', khoa: KHOA_CNTT },
+            { stt: 25, ma: "7480203A", ten: "Kỹ thuật dữ liệu (tiếng Anh)", chuan: 20.25, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 26, ma: "7480203V", ten: "Kỹ thuật dữ liệu (tiếng Việt)", chuan: 24.75, heSo: 'TOAN', khoa: KHOA_CNTT },
+            { stt: 27, ma: "7510102A", ten: "CNKT công trình xây dựng (tiếng Anh)", chuan: 20.93, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 28, ma: "7510102V", ten: "CNKT công trình xây dựng (tiếng Việt)", chuan: 23.32, heSo: 'TOAN', khoa: KHOA_XAY_DUNG },
+            { stt: 29, ma: "7510106V", ten: "Hệ thống kỹ thuật công trình xây dựng", chuan: 22.57, heSo: 'TOAN', khoa: KHOA_XAY_DUNG },
+            { stt: 30, ma: "7510201A", ten: "Công nghệ Kỹ thuật cơ khí (tiếng Anh)", chuan: 23.95, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 31, ma: "7510201TA", ten: "Cơ khí – Tự động Hóa (tiếng Anh)", chuan: 24.75, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 32, ma: "7510201V", ten: "Công nghệ Kỹ thuật cơ khí (tiếng Việt)", chuan: 25.78, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 33, ma: "7510202A", ten: "Công nghệ chế tạo máy (tiếng Anh)", chuan: 22.88, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 34, ma: "7510202N", ten: "Công nghệ chế tạo máy (hệ Việt - Nhật)", chuan: 23.35, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 35, ma: "7510202V", ten: "Công nghệ chế tạo máy (tiếng Việt)", chuan: 24.75, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 36, ma: "7510203A", ten: "Công nghệ Kỹ thuật cơ điện tử (tiếng Anh)", chuan: 24.90, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 37, ma: "7510203V", ten: "Công nghệ Kỹ thuật cơ điện tử (tiếng Việt)", chuan: 26.09, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 38, ma: "7510205A", ten: "Công nghệ Kỹ thuật ô tô (tiếng Anh)", chuan: 23.00, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 39, ma: "7510205N", ten: "Công nghệ Kỹ thuật ô tô (hệ Việt - Nhật)", chuan: 23.40, heSo: 'TOAN', khoa: KHOA_GT_NL },
+            { stt: 40, ma: "7510205V", ten: "Công nghệ Kỹ thuật ô tô (tiếng Việt)", chuan: 24.57, heSo: 'TOAN', khoa: KHOA_GT_NL },
+            { stt: 41, ma: "7510206A", ten: "Công nghệ Kỹ thuật nhiệt (tiếng Anh)", chuan: 23.55, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 42, ma: "7510206V", ten: "Công nghệ Kỹ thuật nhiệt (tiếng Việt)", chuan: 25.10, heSo: 'TOAN', khoa: KHOA_GT_NL },
+            { stt: 43, ma: "7510208V", ten: "Năng lượng tái tạo", chuan: 24.21, heSo: 'TOAN', khoa: KHOA_GT_NL },
+            { stt: 44, ma: "7510209V", ten: "Robot và trí tuệ nhân tạo", chuan: 25.33, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 45, ma: "7510301A", ten: "Công nghệ Kỹ thuật điện, điện tử (tiếng Anh)", chuan: 24.55, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 46, ma: "7510301V", ten: "Công nghệ Kỹ thuật điện, điện tử (tiếng Việt)", chuan: 25.93, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 47, ma: "7510302A", ten: "CNKT điện tử - viễn thông (tiếng Anh)", chuan: 24.00, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 48, ma: "7510302N", ten: "CNKT điện tử - viễn thông (hệ Việt - Nhật)", chuan: 23.55, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 49, ma: "7510302V", ten: "CNKT điện tử - viễn thông (tiếng Việt)", chuan: 25.53, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 50, ma: "7510302VM", ten: "Kỹ thuật Thiết kế vi mạch", chuan: 26.12, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 51, ma: "7510303A", ten: "CNKT điều khiển và tự động hóa (tiếng Anh)", chuan: 25.60, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 52, ma: "7510303V", ten: "CNKT điều khiển và tự động hóa (tiếng Việt)", chuan: 26.83, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 53, ma: "7510401A", ten: "Công nghệ Kỹ thuật hóa học (tiếng Anh)", chuan: 23.46, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 54, ma: "7510401V", ten: "Công nghệ Kỹ thuật hóa học (tiếng Việt)", chuan: 25.25, heSo: 'TOAN', khoa: KHOA_HOA_SH },
+            { stt: 55, ma: "7510402A", ten: "Công nghệ vật liệu (tiếng Anh)", chuan: 21.30, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 56, ma: "7510402V", ten: "Công nghệ vật liệu (tiếng Việt)", chuan: 24.84, heSo: 'TOAN', khoa: KHOA_KHOA_HOC_UD },
+            { stt: 57, ma: "7510406A", ten: "Công nghệ Kỹ thuật môi trường (tiếng Anh)", chuan: 21.60, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 58, ma: "7510406V", ten: "Công nghệ Kỹ thuật môi trường (tiếng Việt)", chuan: 21.60, heSo: 'TOAN', khoa: KHOA_HOA_SH },
+            { stt: 59, ma: "7510601A", ten: "Quản lý công nghiệp (tiếng Anh)", chuan: 21.80, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 60, ma: "7510601BP", ten: "Quản lý công nghiệp (cho Bình Phước)", chuan: 24.10, heSo: 'TOAN', khoa: KHOA_BINH_PHUOC },
+            { stt: 61, ma: "7510601V", ten: "Quản lý công nghiệp (tiếng Việt)", chuan: 24.57, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 62, ma: "7510605BP", ten: "Logistics và QL chuỗi cung ứng (Bình Phước)", chuan: 23.75, heSo: 'TOAN', khoa: KHOA_BINH_PHUOC },
+            { stt: 63, ma: "7510605V", ten: "Logistics và quản lý chuỗi cung ứng (tiếng Việt)", chuan: 23.90, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 64, ma: "7510801V", ten: "Công nghệ Kỹ thuật in", chuan: 20.76, heSo: 'TOAN', khoa: KHOA_MY_THUAT_TT },
+            { stt: 65, ma: "7520117V", ten: "Kỹ thuật công nghiệp", chuan: 24.32, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 66, ma: "7520212A", ten: "Kỹ thuật y sinh (tiếng Anh)", chuan: 22.65, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 67, ma: "7520212V", ten: "Kỹ thuật y sinh (tiếng Việt)", chuan: 24.88, heSo: 'TOAN', khoa: KHOA_DIEN_DIEN_TU },
+            { stt: 68, ma: "7520401V", ten: "Vật lý kỹ thuật", chuan: 23.70, heSo: 'TOAN', khoa: KHOA_KHOA_HOC_UD },
+            { stt: 69, ma: "7540101A", ten: "Công nghệ thực phẩm (tiếng Anh)", chuan: 18.20, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 70, ma: "7540101DD", ten: "Khoa học thực phẩm & Dinh dưỡng", chuan: 20.50, heSo: 'TOAN', khoa: KHOA_HOA_SH },
+            { stt: 71, ma: "7540101V", ten: "Công nghệ thực phẩm (tiếng Việt)", chuan: 23.30, heSo: 'TOAN', khoa: KHOA_HOA_SH },
+            { stt: 72, ma: "7540209V", ten: "Công nghệ may", chuan: 20.73, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 73, ma: "7549002V", ten: "Kỹ nghệ gỗ và nội thất", chuan: 20.00, heSo: 'TOAN', khoa: KHOA_CO_KHI },
+            { stt: 74, ma: "7580101V", ten: "Kiến trúc", chuan: 21.90, heSo: 'VE', khoa: KHOA_XAY_DUNG },
+            { stt: 75, ma: "7580103V", ten: "Kiến trúc nội thất", chuan: 21.40, heSo: 'VE', khoa: KHOA_XAY_DUNG },
+            { stt: 76, ma: "7580205V", ten: "Kỹ thuật xây dựng công trình giao thông", chuan: 22.22, heSo: 'TOAN', khoa: KHOA_XAY_DUNG },
+            { stt: 77, ma: "7580302A", ten: "Quản lý xây dựng (tiếng Anh)", chuan: 18.08, heSo: 'TOAN', khoa: KHOA_TIEN_TIEN },
+            { stt: 78, ma: "7580302V", ten: "Quản lý xây dựng (tiếng Việt)", chuan: 22.35, heSo: 'TOAN', khoa: KHOA_XAY_DUNG },
+            { stt: 79, ma: "7810202V", ten: "Quản trị NH và DV ăn uống", chuan: 18.00, heSo: 'TOAN', khoa: KHOA_KINH_TE },
+            { stt: 80, ma: "7840110V", ten: "Quản lý và vận hành hạ tầng", chuan: 19.00, heSo: 'TOAN', khoa: KHOA_XAY_DUNG },
+            { stt: 81, ma: "7850101V", ten: "Môi trường và Phát triển bền vững", chuan: 18.00, heSo: 'TOAN', khoa: KHOA_HOA_SH }
+        ];
+
+        const danhSachNganh = rawDanhSachNganh.map((item) => {
+            if (item.ma.endsWith("BP")) return { ...item, khoa: KHOA_BINH_PHUOC };
+            if (item.ma.endsWith("A") || item.ma.endsWith("TA")) return { ...item, khoa: KHOA_TIEN_TIEN };
+            return item;
+        });
+
+        let ketQuaDaTinh = [];
+        let currentFilter = 'ALL';
+        let currentFaculty = KHOA_ALL;
+        let lastCoAnh = false;
+        let lastCoVe = false;
+
+        function chuyenTabKetQua(tabKey) {
+            const isNv = tabKey === 'nv';
+            document.getElementById('tab-btn-nv').classList.toggle('is-active', isNv);
+            document.getElementById('tab-btn-nv').setAttribute('aria-selected', String(isNv));
+            document.getElementById('tab-btn-table').classList.toggle('is-active', !isNv);
+            document.getElementById('tab-btn-table').setAttribute('aria-selected', String(!isNv));
+
+            document.getElementById('tab-panel-nv').classList.toggle('is-active', isNv);
+            document.getElementById('tab-panel-table').classList.toggle('is-active', !isNv);
+        }
+
+        function cuonKhoa(delta) {
+            const grid = document.getElementById('faculty-grid');
+            if (grid) grid.scrollBy({ left: delta, behavior: 'smooth' });
+        }
+
+        function xoaTimKiem() {
+            const searchInput = document.getElementById('searchInput');
+            if (!searchInput) return;
+            searchInput.value = '';
+            document.getElementById('searchClear').classList.remove('is-visible');
+            renderBangNganh();
+            searchInput.focus();
+        }
+
+        function xoaTatCaDiem() {
+            document.getElementById('calc-form').reset();
+            document.querySelectorAll('input[data-max]').forEach((inp) => {
+                inp.classList.remove('has-value', 'is-invalid');
+                inp.removeAttribute('aria-invalid');
+                const warn = inp.closest('.form-group')?.querySelector('.score-warning');
+                if (warn) warn.remove();
+            });
+            document.getElementById('form-alert').classList.remove('is-visible');
+            document.getElementById('results-wrapper').classList.remove('is-visible');
+            ketQuaDaTinh = [];
+            currentFaculty = KHOA_ALL;
+            currentFilter = 'ALL';
+            document.querySelectorAll('.filter-btn').forEach((b) => {
+                const isAll = b.dataset.filter === 'ALL';
+                b.classList.toggle('active', isAll);
+                b.setAttribute('aria-pressed', String(isAll));
+            });
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) searchInput.value = '';
+            document.getElementById('searchClear').classList.remove('is-visible');
+            if (typeof window.updateEnteredCounter === 'function') window.updateEnteredCounter();
+            document.getElementById('toan').focus();
+        }
+
+        function getVal(id) {
+            const input = document.getElementById(id);
+            if (!input) return 0;
+            const min = input.dataset.min ? parseFloat(input.dataset.min) : 0;
+            const max = input.dataset.max ? parseFloat(input.dataset.max) : Infinity;
+            let val = parseFloat(String(input.value).replace(',', '.'));
+            if (Number.isNaN(val)) return 0;
+            if (val < min) return min;
+            if (val > max) return max;
+            return val;
+        }
+
+        function tinhUuTien(diemGoc, kv, dt, diemCongThem) {
+            const diemSauCong = Math.min(30, diemGoc + diemCongThem);
+            const tongUT = kv + dt;
+            if (tongUT === 0) return diemSauCong;
+
+            let diemUTThucTe = tongUT;
+            if (diemSauCong >= 22.5 && diemSauCong <= 30) {
+                diemUTThucTe = tongUT * ((30 - diemSauCong) / 7.5);
+            } else if (diemSauCong > 30) {
+                diemUTThucTe = 0;
+            }
+            return diemSauCong + diemUTThucTe;
+        }
+
+        function tinhDiemTheoPhuongThuc(ct1, hocBa30, dgnl30, kv, dt, diemCongThem) {
+            const pt1 = ct1;
+            const pt2 = (hocBa30 > 0) ? (pt1 * 0.8 + 0.2 * hocBa30) : 0;
+            const pt3 = (dgnl30 > 0) ? (pt1 * 0.8 + 0.2 * dgnl30) : 0;
+            const maxGoc = Math.max(pt1, pt2, pt3);
+            return tinhUuTien(maxGoc, kv, dt, diemCongThem);
+        }
+
+        function chuanHoaMaGoc(ma) {
+            return ma.replace(/(BP|TA|VM|DD|V|N|A)$/i, '');
+        }
+
+        function layDanhSachToHopTheoNganh(nganh, scores) {
+            const { t, l, h, v, a, su, dia, gdktpl, ve } = scores;
+            const combos = [];
+            const maGoc = chuanHoaMaGoc(nganh.ma);
+
+            const addToanCombo = (name, m2, m3) => {
+                if (t > 0 && m2 > 0 && m3 > 0) {
+                    combos.push({ name, ct1: (t * 2 + m2 + m3) * 0.75, lbl: 'Toán×2' });
+                }
+            };
+            const addVanCombo = (name, m2, m3) => {
+                if (v > 0 && m2 > 0 && m3 > 0) {
+                    combos.push({ name, ct1: (v * 2 + m2 + m3) * 0.75, lbl: 'Văn×2' });
+                }
+            };
+            const addAnhCombo = (name, m2, m3) => {
+                if (a > 0 && m2 > 0 && m3 > 0) {
+                    combos.push({ name, ct1: (a * 2 + m2 + m3) * 0.75, lbl: 'Anh×2' });
+                }
+            };
+            const addVeCombo = (name, m2, m3) => {
+                if (ve > 0 && m2 > 0 && m3 > 0) {
+                    combos.push({ name, ct1: (ve * 2 + m2 + m3) * 0.75, lbl: 'Vẽ×2' });
+                }
+            };
+
+            if (nganh.heSo === 'VAN') {
+                if (maGoc === "7310403" || maGoc === "7380101") {
+                    addVanCombo('Văn-Sử-Địa', su, dia);
+                    addVanCombo('Văn-Sử-GDKT&PL', su, gdktpl);
+                    addVanCombo('Văn-Sử-Anh', su, a);
+                    addVanCombo('Văn-Địa-GDKT&PL', dia, gdktpl);
+                    addVanCombo('Văn-Toán-Anh', t, a);
+                    addVanCombo('Văn-Anh-GDKT&PL', a, gdktpl);
+                } else if (maGoc === "7320106") {
+                    addToanCombo('Toán-Văn-Sử', v, su);
+                    addToanCombo('Toán-Văn-Anh', v, a);
+                } else {
+                    addVanCombo('Toán-Văn-Lý', t, l);
+                    addVanCombo('Toán-Văn-Anh', t, a);
+                }
+            } else if (nganh.heSo === 'ANH') {
+                if (maGoc === "7220201") {
+                    addAnhCombo('Toán-Văn-Anh', t, v);
+                    addAnhCombo('Anh-Toán-Sử', t, su);
+                    addAnhCombo('Anh-Văn-Sử', v, su);
+                    addAnhCombo('Anh-Văn-Địa', v, dia);
+                } else {
+                    addAnhCombo('Toán-Lý-Anh', t, l);
+                    addAnhCombo('Toán-Văn-Anh', t, v);
+                    addAnhCombo('Anh-Toán-Sử', t, su);
+                }
+            } else if (nganh.heSo === 'VE') {
+                if (maGoc === "7210403") {
+                    addVeCombo('Vẽ-Văn-Lý', v, l);
+                    addVeCombo('Vẽ-Văn-Anh', v, a);
+                    addVeCombo('Vẽ-Toán-Văn', t, v);
+                    addVeCombo('Vẽ-Toán-Anh', t, a);
+                } else if (maGoc === "7580101") {
+                    addVeCombo('Vẽ-Văn-Anh', v, a);
+                    addVeCombo('Vẽ-Toán-Sử', t, su);
+                    addVeCombo('Vẽ-Toán-Anh', t, a);
+                    addVeCombo('Vẽ-Toán-Văn', t, v);
+                    addVeCombo('Vẽ-Toán-Lý', t, l);
+                } else if (maGoc === "7580103") {
+                    addVeCombo('Vẽ-Văn-Anh', v, a);
+                    addVeCombo('Vẽ-Toán-Anh', t, a);
+                    addVeCombo('Vẽ-Toán-Văn', t, v);
+                    addVeCombo('Vẽ-Toán-Lý', t, l);
+                } else {
+                    addVeCombo('Vẽ-Văn-Sử', v, su);
+                    addVeCombo('Vẽ-Anh-Văn', a, v);
+                    addVeCombo('Vẽ-Toán-Văn', t, v);
+                    addVeCombo('Vẽ-Văn-Anh', v, a);
+                }
+            } else {
+                if (maGoc === "7140246") {
+                    addToanCombo('Toán-Lý-Hóa', l, h);
+                    addToanCombo('Toán-Lý-Anh', l, a);
+                    addToanCombo('Toán-Lý-Văn', l, v);
+                } else if (maGoc === "7850101") {
+                    addAnhCombo('Anh-Toán-Văn', t, v);
+                    addAnhCombo('Anh-Toán-Hóa', t, h);
+                    addAnhCombo('Anh-Toán-Lý', t, l);
+                    addAnhCombo('Anh-Toán-GDKT&PL', t, gdktpl);
+                } else {
+                    addToanCombo('Toán-Lý-Hóa', l, h);
+                    addToanCombo('Toán-Lý-Anh', l, a);
+                    addToanCombo('Toán-Văn-Lý', v, l);
+                    addToanCombo('Toán-Văn-Anh', v, a);
+                }
+            }
+
+            return combos;
+        }
+
+        function timToHopTotNhat(nganh, scores) {
+            const combos = layDanhSachToHopTheoNganh(nganh, scores);
+            if (!combos || combos.length === 0) return null;
+            let maxCombo = combos[0];
+            for (const c of combos) {
+                if (c.ct1 > maxCombo.ct1) maxCombo = c;
+            }
+            return maxCombo;
+        }
+
+        function demNganhDauTheoKhoa(khoaName) {
+            if (!ketQuaDaTinh || ketQuaDaTinh.length === 0) return null;
+            if (khoaName === KHOA_ALL) {
+                return ketQuaDaTinh.filter((n) => n.dau).length;
+            }
+            return ketQuaDaTinh.filter((n) => n.khoa === khoaName && n.dau).length;
+        }
+
+        function render15OChonKhoa() {
+            const grid = document.getElementById('faculty-grid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            DANH_SACH_15_O.forEach((tenO) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('role', 'tab');
+                const isSelected = currentFaculty === tenO;
+                btn.setAttribute('aria-selected', String(isSelected));
+                btn.className = 'faculty-tile' + (isSelected ? ' active' : '');
+
+                const tongNganhO = (tenO === KHOA_ALL)
+                    ? danhSachNganh.length
+                    : danhSachNganh.filter((n) => n.khoa === tenO).length;
+
+                const soDau = demNganhDauTheoKhoa(tenO);
+                const badgeText = (soDau !== null) ? `${soDau}/${tongNganhO}` : `${tongNganhO}`;
+
+                btn.innerHTML = `<span>${tenO}</span><span class="faculty-count">${badgeText}</span>`;
+                btn.addEventListener('click', () => chonDinhHuongKhoa(tenO));
+                grid.appendChild(btn);
+            });
+        }
+
+        function chonDinhHuongKhoa(tenO) {
+            currentFaculty = tenO;
+            render15OChonKhoa();
+            if (ketQuaDaTinh.length > 0) {
+                renderGoiYNguyenVong(lastCoAnh, lastCoVe, false);
+            }
+        }
+
+        function xayDungCacTheToHop(scores, hocBa30, dgnl30, kv, dt, diemCongThem) {
+            const { t, l, h, v, a, su, dia, gdktpl, ve } = scores;
+            const danhSachThe = [];
+
+            const dsToHopChinh = [
+                { name: 'Toán-Lý-Hóa', heSoLbl: 'Toán × 2', active: t > 0 && l > 0 && h > 0, ct1: (t * 2 + l + h) * 0.75 },
+                { name: 'Toán-Văn-Lý', heSoLbl: 'Toán × 2', active: t > 0 && v > 0 && l > 0, ct1: (t * 2 + v + l) * 0.75 },
+                { name: 'Toán-Văn-Anh', heSoLbl: 'Toán × 2', active: t > 0 && v > 0 && a > 0, ct1: (t * 2 + v + a) * 0.75 },
+                { name: 'Toán-Lý-Anh', heSoLbl: 'Toán × 2', active: t > 0 && l > 0 && a > 0, ct1: (t * 2 + l + a) * 0.75 },
+                { name: 'Toán-Văn-Sử', heSoLbl: 'Toán × 2', active: t > 0 && v > 0 && su > 0, ct1: (t * 2 + v + su) * 0.75 },
+                { name: 'Toán-Văn-GDKT&PL', heSoLbl: 'Toán × 2', active: t > 0 && v > 0 && gdktpl > 0, ct1: (t * 2 + v + gdktpl) * 0.75 },
+                { name: 'Toán-Lý-Sử', heSoLbl: 'Toán × 2', active: t > 0 && l > 0 && su > 0, ct1: (t * 2 + l + su) * 0.75 },
+                { name: 'Toán-Lý-GDKT&PL', heSoLbl: 'Toán × 2', active: t > 0 && l > 0 && gdktpl > 0, ct1: (t * 2 + l + gdktpl) * 0.75 },
+                { name: 'Văn-Sử-Địa', heSoLbl: 'Văn × 2', active: v > 0 && su > 0 && dia > 0, ct1: (v * 2 + su + dia) * 0.75 },
+                { name: 'Văn-Sử-GDKT&PL', heSoLbl: 'Văn × 2', active: v > 0 && su > 0 && gdktpl > 0, ct1: (v * 2 + su + gdktpl) * 0.75 },
+                { name: 'Văn-Sử-Anh', heSoLbl: 'Văn × 2', active: v > 0 && su > 0 && a > 0, ct1: (v * 2 + su + a) * 0.75 },
+                { name: 'Văn-Địa-GDKT&PL', heSoLbl: 'Văn × 2', active: v > 0 && dia > 0 && gdktpl > 0, ct1: (v * 2 + dia + gdktpl) * 0.75 },
+                { name: 'Văn-Anh-GDKT&PL', heSoLbl: 'Văn × 2', active: v > 0 && a > 0 && gdktpl > 0, ct1: (v * 2 + a + gdktpl) * 0.75 },
+                { name: 'Anh-Toán-Sử', heSoLbl: 'Anh × 2', active: a > 0 && t > 0 && su > 0, ct1: (a * 2 + t + su) * 0.75 },
+                { name: 'Anh-Toán-Văn', heSoLbl: 'Anh × 2', active: a > 0 && t > 0 && v > 0, ct1: (a * 2 + t + v) * 0.75 },
+                { name: 'Anh-Toán-Hóa', heSoLbl: 'Anh × 2', active: a > 0 && t > 0 && h > 0, ct1: (a * 2 + t + h) * 0.75 },
+                { name: 'Anh-Toán-Lý', heSoLbl: 'Anh × 2', active: a > 0 && t > 0 && l > 0, ct1: (a * 2 + t + l) * 0.75 },
+                { name: 'Anh-Toán-GDKT&PL', heSoLbl: 'Anh × 2', active: a > 0 && t > 0 && gdktpl > 0, ct1: (a * 2 + t + gdktpl) * 0.75 }
+            ];
+
+            dsToHopChinh.forEach((th) => {
+                if (th.active) {
+                    const diem = tinhDiemTheoPhuongThuc(th.ct1, hocBa30, dgnl30, kv, dt, diemCongThem);
+                    danhSachThe.push({
+                        title: `${th.name} (${th.heSoLbl})`,
+                        scoreNum: diem,
+                        score: diem.toFixed(2)
+                    });
+                }
+            });
+
+            if (ve > 0) {
+                const dsVe = [
+                    { name: 'Vẽ-Toán-Lý', active: t > 0 && l > 0, ct1: (ve * 2 + t + l) * 0.75 },
+                    { name: 'Vẽ-Toán-Văn', active: t > 0 && v > 0, ct1: (ve * 2 + t + v) * 0.75 },
+                    { name: 'Vẽ-Toán-Anh', active: t > 0 && a > 0, ct1: (ve * 2 + t + a) * 0.75 },
+                    { name: 'Vẽ-Toán-Sử', active: t > 0 && su > 0, ct1: (ve * 2 + t + su) * 0.75 },
+                    { name: 'Vẽ-Toán-GDKT&PL', active: t > 0 && gdktpl > 0, ct1: (ve * 2 + t + gdktpl) * 0.75 },
+                    { name: 'Vẽ-Văn-Lý', active: v > 0 && l > 0, ct1: (ve * 2 + v + l) * 0.75 },
+                    { name: 'Vẽ-Văn-Anh', active: v > 0 && a > 0, ct1: (ve * 2 + v + a) * 0.75 },
+                    { name: 'Vẽ-Văn-Sử', active: v > 0 && su > 0, ct1: (ve * 2 + v + su) * 0.75 }
+                ].filter((item) => item.active);
+
+                dsVe.forEach((item) => {
+                    const diem = tinhDiemTheoPhuongThuc(item.ct1, hocBa30, dgnl30, kv, dt, diemCongThem);
+                    danhSachThe.push({
+                        title: `${item.name} (Vẽ × 2)`,
+                        scoreNum: diem,
+                        score: diem.toFixed(2)
+                    });
+                });
+            }
+
+            if (danhSachThe.length === 0) {
+                return `
+                    <div class="summary-box is-muted">
+                        <div class="summary-rank">Tổ hợp cao nhất #1</div>
+                        <h3>Chưa đủ môn hợp lệ</h3>
+                        <div class="big-score">0.00</div>
+                        <div class="sub-detail">Nhập đủ 3 môn thuộc cùng 1 tổ hợp để tính điểm.</div>
+                    </div>
+                    <div class="summary-box is-muted">
+                        <div class="summary-rank">Tổ hợp cao thứ #2</div>
+                        <h3>Chưa có dữ liệu</h3>
+                        <div class="big-score">—</div>
+                        <div class="sub-detail">Nhập thêm môn để hệ thống so sánh tổ hợp thứ 2.</div>
+                    </div>
+                `;
+            }
+
+            danhSachThe.sort((aCard, bCard) => bCard.scoreNum - aCard.scoreNum);
+            const top2The = danhSachThe.slice(0, 2);
+
+            let html = top2The.map((card, idx) => `
+                <div class="summary-box">
+                    <div class="summary-rank">${idx === 0 ? 'Tổ hợp cao nhất #1' : 'Tổ hợp cao thứ #2'}</div>
+                    <h3>${card.title}</h3>
+                    <div class="big-score">${card.score}</div>
+                    <div class="sub-detail">Đã chọn phương thức cao nhất &amp; tính ưu tiên</div>
+                </div>
+            `).join('');
+
+            if (top2The.length === 1) {
+                html += `
+                    <div class="summary-box is-muted">
+                        <div class="summary-rank">Tổ hợp cao thứ #2</div>
+                        <h3>Chưa đủ môn xét thêm</h3>
+                        <div class="big-score">—</div>
+                        <div class="sub-detail">Nhập thêm môn khác để hệ thống so sánh tổ hợp thứ 2.</div>
+                    </div>
+                `;
+            }
+
+            return html;
+        }
+
+        function xuLyXetTuyen() {
+            const scores = {
+                t: getVal('toan'),
+                l: getVal('ly'),
+                h: getVal('hoa'),
+                v: getVal('van'),
+                a: getVal('anh'),
+                su: getVal('su'),
+                dia: getVal('dia'),
+                gdktpl: getVal('gdktpl'),
+                ve: getVal('ve')
+            };
+
+            const soMonNhap = Object.values(scores).filter((v) => v > 0).length;
+            const alertBox = document.getElementById('form-alert');
+            if (soMonNhap < 3) {
+                document.getElementById('form-alert-text').textContent =
+                    'Vui lòng nhập ít nhất 3 môn thi THPT (lớn hơn 0) để hệ thống tính điểm tổ hợp.';
+                alertBox.classList.add('is-visible');
+                alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            alertBox.classList.remove('is-visible');
+
+            const hbRaw = getVal('hocba');
+            const dgnlRaw = getVal('dgnl');
+
+            const coAnh = scores.a > 0;
+            const coVe = scores.ve > 0;
+            lastCoAnh = coAnh;
+            lastCoVe = coVe;
+
+            const hocBa30 = (hbRaw > 0 && hbRaw <= 10) ? (hbRaw * 3) : hbRaw;
+            const dgnl30 = (dgnlRaw > 0) ? (dgnlRaw / 40.0) : 0;
+
+            const kv = parseFloat(document.getElementById('khuvuc').value) || 0;
+            const dt = parseFloat(document.getElementById('doituong').value) || 0;
+
+            let diemCongThem = 0;
+            if (document.getElementById('hsg12').checked) diemCongThem += parseFloat(document.getElementById('hsg12').value) || 0;
+            if (document.getElementById('lienket').checked) diemCongThem += parseFloat(document.getElementById('lienket').value) || 0;
+
+            const bonusParts = [];
+            if (kv + dt > 0) bonusParts.push(`Ưu tiên gốc +${(kv + dt).toFixed(2)}`);
+            if (diemCongThem > 0) bonusParts.push(`Điểm cộng +${diemCongThem.toFixed(2)}`);
+            if (hocBa30 > 0) bonusParts.push(`Học bạ ${hocBa30.toFixed(2)}`);
+            if (dgnl30 > 0) bonusParts.push(`ĐGNL quy đổi ${dgnl30.toFixed(2)}`);
+            document.getElementById('bonus-summary-pill').textContent =
+                bonusParts.length > 0 ? bonusParts.join(' · ') : 'Xét thuần điểm thi THPT';
+
+            const nganhDuocXet = danhSachNganh.filter((n) => {
+                if (n.heSo === 'ANH' && !coAnh) return false;
+                if (n.heSo === 'VE' && !coVe) return false;
+                return true;
+            });
+
+            let passCount = 0;
+            let failCount = 0;
+            let skipCount = 0;
+
+            ketQuaDaTinh = nganhDuocXet.map((nganh) => {
+                const toHop = timToHopTotNhat(nganh, scores);
+                if (!toHop) {
+                    skipCount++;
+                    return {
+                        ...nganh,
+                        diemCuaBan: null,
+                        chenhLech: null,
+                        dau: false,
+                        khongXet: true,
+                        lbl: 'Không có tổ hợp',
+                        toHopName: ''
+                    };
+                }
+
+                const diemFinal = tinhDiemTheoPhuongThuc(toHop.ct1, hocBa30, dgnl30, kv, dt, diemCongThem);
+                const chenhLech = diemFinal - nganh.chuan;
+                const dau = chenhLech >= -0.0001;
+                if (dau) passCount++;
+                else failCount++;
+
+                return {
+                    ...nganh,
+                    diemCuaBan: diemFinal,
+                    chenhLech,
+                    dau,
+                    khongXet: false,
+                    lbl: toHop.lbl,
+                    toHopName: toHop.name
+                };
+            });
+
+            const totalCount = ketQuaDaTinh.length;
+            document.getElementById('total-shown').textContent = totalCount;
+            document.getElementById('tab-count-nv').textContent = passCount;
+            document.getElementById('count-all').textContent = totalCount;
+            document.getElementById('count-pass').textContent = passCount;
+            document.getElementById('count-fail').textContent = failCount;
+            document.getElementById('count-skip').textContent = skipCount;
+            document.getElementById('btn-filter-skip').style.display = skipCount > 0 ? '' : 'none';
+
+            document.getElementById('kpi-total').textContent = totalCount;
+            document.getElementById('kpi-pass').textContent = passCount;
+            document.getElementById('kpi-fail').textContent = failCount;
+            document.getElementById('kpi-skip').textContent = skipCount;
+
+            document.getElementById('summary-grid').innerHTML = xayDungCacTheToHop(
+                scores, hocBa30, dgnl30, kv, dt, diemCongThem
+            );
+
+            if (currentFilter === 'SKIP' && skipCount === 0) {
+                currentFilter = 'ALL';
+                document.querySelectorAll('.filter-btn').forEach((b) => {
+                    const isAll = b.dataset.filter === 'ALL';
+                    b.classList.toggle('active', isAll);
+                    b.setAttribute('aria-pressed', String(isAll));
+                });
+            }
+
+            renderBangNganh();
+            document.getElementById('results-wrapper').classList.add('is-visible');
+            render15OChonKhoa();
+            renderGoiYNguyenVong(coAnh, coVe, false);
+
+            document.getElementById('overview-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function chayTinhDiemAnToan() {
+            try {
+                xuLyXetTuyen();
+            } catch (err) {
+                console.error(err);
+                const alertBox = document.getElementById('form-alert');
+                document.getElementById('form-alert-text').textContent =
+                    'Có lỗi khi tính điểm: ' + (err && err.message ? err.message : err);
+                alertBox.classList.add('is-visible');
+            }
+        }
+
+        function renderGoiYNguyenVong(coAnh, coVe, shouldScroll = true) {
+            let html = "";
+            const nguonLoc = (currentFaculty === KHOA_ALL)
+                ? ketQuaDaTinh
+                : ketQuaDaTinh.filter((n) => n.khoa === currentFaculty);
+
+            const dsDau = nguonLoc
+                .filter((n) => {
+                    if (n.khongXet || !n.dau) return false;
+                    if (n.heSo === 'ANH' && !coAnh) return false;
+                    if (n.heSo === 'VE' && !coVe) return false;
+                    return true;
+                })
+                .sort((a, b) => b.chuan - a.chuan);
+
+            if (dsDau.length === 0) {
+                const phamVi = (currentFaculty === KHOA_ALL) ? "ngành nào" : `ngành nào thuộc <b>${currentFaculty}</b>`;
+                html = `<div class="empty-note">Điểm hiện tại chưa đủ để đăng ký nguyện vọng ${phamVi}.</div>`;
+            } else {
+                html = `<ul class="suggestion-list">`;
+                dsDau.forEach((n, i) => {
+                    const diff = Math.max(0, n.chenhLech);
+                    const nvIdx = String(i + 1).padStart(2, '0');
+                    html += `<li>
+                        <div class="nv-main">
+                            <span class="nv-tag">NV ${nvIdx}</span>
+                            <div class="nv-info">
+                                <div class="nv-name">${n.ten}</div>
+                                <div class="nv-meta">
+                                    <code>${n.ma}</code>
+                                    <span>${n.khoa}</span>
+                                    <span>Tổ hợp: ${n.toHopName} (${n.lbl})</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="nv-scores">
+                            <div class="nv-score-pair">
+                                <div class="nv-score-chuan">Chuẩn: ${n.chuan.toFixed(2)}</div>
+                                <div class="nv-score-yours">Điểm bạn: ${n.diemCuaBan.toFixed(2)}</div>
+                            </div>
+                            <span class="nv-diff-pill">+${diff.toFixed(2)}</span>
+                        </div>
+                    </li>`;
+                });
+                html += `</ul>`;
+            }
+
+            document.getElementById('suggestion-content').innerHTML = html;
+            if (shouldScroll) {
+                document.getElementById('detail-section').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function setFilter(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach((b) => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
+            btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
+            renderBangNganh();
+        }
+
+        function renderBangNganh() {
+            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+            const tbody = document.getElementById('majors-tbody');
+            tbody.innerHTML = '';
+
+            const filtered = ketQuaDaTinh.filter((item) => {
+                let matchFilter = true;
+                if (currentFilter === 'PASS') matchFilter = !item.khongXet && item.dau;
+                else if (currentFilter === 'FAIL') matchFilter = !item.khongXet && !item.dau;
+                else if (currentFilter === 'SKIP') matchFilter = item.khongXet;
+
+                const matchKeyword = !keyword
+                    || item.ten.toLowerCase().includes(keyword)
+                    || item.ma.toLowerCase().includes(keyword)
+                    || item.khoa.toLowerCase().includes(keyword);
+                return matchFilter && matchKeyword;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center empty-cell">Không tìm thấy ngành phù hợp với bộ lọc hiện tại.</td></tr>`;
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            filtered.forEach((item) => {
+                const row = document.createElement('tr');
+                if (item.khongXet) {
+                    row.innerHTML = `
+                        <td class="col-code">${item.ma}</td>
+                        <td><span class="major-name">${item.ten}</span><span class="major-sub-faculty">${item.khoa}</span></td>
+                        <td class="combo-cell" style="color: var(--muted);">Chưa đủ môn</td>
+                        <td class="text-right" style="color: var(--muted);">—</td>
+                        <td class="text-right score-chuan">${item.chuan.toFixed(2)}</td>
+                        <td class="text-center"><span class="status-tag status-skip">Không xét</span></td>
+                    `;
+                    frag.appendChild(row);
+                    return;
+                }
+
+                const diffText = (item.chenhLech >= 0 ? "+" : "−") + Math.abs(item.chenhLech).toFixed(2);
+                const statusBadge = item.dau
+                    ? `<span class="status-tag status-pass">Đậu (${diffText})</span>`
+                    : `<span class="status-tag status-fail">Chưa đạt (${diffText})</span>`;
+
+                const comboDisplay = item.toHopName
+                    ? `${item.toHopName} <span class="combo-weight">${item.lbl}</span>`
+                    : `<span class="combo-weight">${item.lbl}</span>`;
+
+                row.innerHTML = `
+                    <td class="col-code">${item.ma}</td>
+                    <td><span class="major-name">${item.ten}</span><span class="major-sub-faculty">${item.khoa}</span></td>
+                    <td class="combo-cell">${comboDisplay}</td>
+                    <td class="text-right score-mine">${item.diemCuaBan > 0 ? item.diemCuaBan.toFixed(2) : '—'}</td>
+                    <td class="text-right score-chuan">${item.chuan.toFixed(2)}</td>
+                    <td class="text-center">${statusBadge}</td>
+                `;
+                frag.appendChild(row);
+            });
+            tbody.appendChild(frag);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('calc-form');
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    chayTinhDiemAnToan();
+                });
+            }
+
+            const searchInput = document.getElementById('searchInput');
+            const searchClear = document.getElementById('searchClear');
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    searchClear.classList.toggle('is-visible', searchInput.value.length > 0);
+                    renderBangNganh();
+                });
+            }
+
+            render15OChonKhoa();
+        });
+
+        // Đăng ký PWA Service Worker & nút cài đặt ứng dụng
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+            });
+        }
+        (() => {
+            let deferredPrompt = null;
+            const bar = document.createElement('div');
+            bar.className = 'pwa-bar';
+            bar.setAttribute('role', 'region');
+            bar.setAttribute('aria-label', 'Cài đặt ứng dụng');
+            bar.innerHTML = '<span>Cài app dùng offline</span><button type="button" class="pwa-install">Cài ngay</button><button type="button" class="pwa-close" aria-label="Đóng">×</button>';
+            document.body.appendChild(bar);
+            const btnInstall = bar.querySelector('.pwa-install');
+            const btnClose = bar.querySelector('.pwa-close');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (!window.matchMedia('(display-mode: standalone)').matches) {
+                    bar.classList.add('is-show');
+                }
+            });
+            btnInstall.addEventListener('click', async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                try { await deferredPrompt.userChoice; } catch (_) {}
+                deferredPrompt = null;
+                bar.classList.remove('is-show');
+            });
+            btnClose.addEventListener('click', () => bar.classList.remove('is-show'));
+            window.addEventListener('appinstalled', () => {
+                deferredPrompt = null;
+                bar.classList.remove('is-show');
+            });
+        })();
+    </script>
+</body>
+</html>
